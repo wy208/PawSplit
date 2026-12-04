@@ -6,8 +6,8 @@
 create table if not exists public.circles (
   id          uuid primary key default gen_random_uuid(),
   name        text not null check (char_length(name) between 1 and 60),
-  currency    text not null default 'USD'
-              check (currency in ('USD','EUR','GBP','CAD','AUD','JPY','KRW')),
+  currency    text not null default 'SGD'
+              check (currency in ('SGD','USD','CNY','EUR','GBP','CAD','AUD','JPY','KRW')),
   join_code   text not null unique,
   created_by  uuid not null references auth.users(id),
   created_at  timestamptz not null default now()
@@ -38,6 +38,12 @@ create table if not exists public.expenses (
   created_by   uuid not null references auth.users(id),
   created_at   timestamptz not null default now()
 );
+-- Upgrade path for projects created before SGD/CNY were supported (safe to re-run).
+alter table public.circles drop constraint if exists circles_currency_check;
+alter table public.circles add constraint circles_currency_check
+  check (currency in ('SGD','USD','CNY','EUR','GBP','CAD','AUD','JPY','KRW'));
+alter table public.circles alter column currency set default 'SGD';
+
 create index if not exists expenses_circle_idx on public.expenses (circle_id, created_at);
 
 create table if not exists public.expense_shares (
